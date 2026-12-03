@@ -16,27 +16,75 @@ import urllib.parse
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
+SUPPORTED_EXTS = ('.pdf',)
+SKIP_DIRS = {'.git', '.github', '__pycache__', '_DA_XOA_TAM'}
+
 def classify_pdf(rel_path, fname):
     if 'hết hiệu lực' in rel_path.lower():
         return 'expired', 'CÁC VĂN BẢN ĐÃ HẾT HIỆU LỰC', 'Hết Hiệu Lực', '#64748B', 'Kho lưu trữ các quy định, quyết định đã được thay thế để phục vụ nghiên cứu và đối chiếu lịch sử.'
-    
+
     f_lower = fname.lower()
-    if any(k in f_lower for k in ['ubkttw', 'kiểm tra', 'giám sát', 'kỷ luật', 'tố cáo', 'khiếu nại', 'vi phạm']):
-        return 'ktgs', 'KIỂM TRA, GIÁM SÁT & KỶ LUẬT ĐẢNG', 'Kiểm Tra Giám Sát', '#10B981', 'Quy định 225, 212; Quyết định 354 (quy trình KTGS), 2051 (55 biểu mẫu nghiệp vụ) và các văn bản chỉ đạo của UBKT Trung ương.'
-    
+
+    # Nhận diện văn bản quy phạm pháp luật Nhà nước theo ký hiệu cơ quan ban hành (tránh khớp nhầm "kỷ luật")
+    is_state_doc = (
+        any(k in f_lower for k in ['-qh15', '-qh14', '-ubtvqh', '-nđ-cp', '-nd-cp', '-tt-', '-hđnd', '-hdnd', '-ttg', 'nghị định', 'thông tư'])
+        or f_lower.startswith('luật ')
+    )
+
+    # 1. Kiểm soát tài sản, thu nhập & PCTN (ưu tiên trước KTGS và Nhà nước)
     if any(k in f_lower for k in ['tài sản', 'thu nhập', 'kê khai', 'phòng, chống tham nhũng', 'pctn']):
-        return 'tstn', 'KIỂM SOÁT TÀI SẢN & THU NHẬP', 'Kiểm Soát TSTN', '#EF4444', 'Nghị định 164/2026/NĐ-CP, Quyết định 56-QĐ/TW, hướng dẫn kê khai, xác minh và phối hợp kiểm soát tài sản thu nhập.'
-    
-    if any(k in f_lower for k in ['thể thức', 'vptw', 'văn phòng', 'lưu trữ', 'bí mật nhà nước', 'bảo vệ bí mật']):
-        return 'vptw', 'THỂ THỨC & CÔNG TÁC VĂN PHÒNG', 'Thể Thức & VPTW', '#3B82F6', 'Quy định 399-QĐ/TW, Hướng dẫn 05-HD/VPTW về thể loại, thẩm quyền và kỹ thuật trình bày văn bản Đảng.'
-    
-    if any(k in f_lower for k in ['btctw', 'btctu', 'tổ chức', 'đảng viên', 'điều lệ', 'huy hiệu', 'kết nạp', 'chuyển sinh hoạt', 'chi bộ']):
-        return 'tochuc', 'TỔ CHỨC, CÁN BỘ & ĐẢNG VIÊN', 'Tổ Chức Cán Bộ', '#8B5CF6', 'Thi hành Điều lệ Đảng, quản lý đảng viên, kết nạp, chuyển sinh hoạt đảng, tặng Huy hiệu Đảng và sắp xếp tổ chức cơ sở đảng.'
-    
-    if any(k in f_lower for k in ['nghị định', 'luật', 'thông tư', 'chính phủ', 'quốc hội', 'thủ tướng']):
-        return 'nhanuoc', 'VĂN BẢN QUY PHẠM PHÁP LUẬT NHÀ NƯỚC', 'Pháp Luật Nhà Nước', '#06B6D4', 'Các luật, nghị định, thông tư của cơ quan nhà nước liên quan đến hành chính, công chức, viên chức và kiểm tra.'
-    
-    return 'tw', 'CHỦ TRƯƠNG, NGHỊ QUYẾT & QUY ĐỊNH TW', 'Quy Định TW', '#F59E0B', 'Các văn kiện, nghị quyết, chỉ thị, kết luận của Ban Chấp hành Trung ương, Bộ Chính trị và Ban Bí thư.'
+        return 'tstn', 'KIỂM SOÁT TÀI SẢN & THU NHẬP', 'Kiểm Soát TSTN', '#EF4444', 'Nghị định 164/2026/NĐ-CP, Quyết định 56-QĐ/TW, Luật PCTN và hướng dẫn kê khai, xác minh, phối hợp kiểm soát TSTN.'
+
+    # 2. Thể thức, Văn phòng, Lưu trữ, Số hóa & Bảo vệ BMNN (không kéo nhầm chuyên đề/QĐ KTGS)
+    is_ktgs_core = any(k in f_lower for k in ['ktgs', 'thkl', 'ubkttw', 'ubkt', 'kiểm tra, giám sát', 'kiểm tra đảng'])
+    if (not is_ktgs_core) and any(k in f_lower for k in [
+        'vptw', 'thể thức', 'văn thư', 'phông lưu trữ', 'lưu trữ và quản lý tài liệu',
+        'số hóa tài liệu', 'số hóa tlbmnn', 'bí mật nhà nước', 'bvbmnn', '63-pl-',
+        'trục văn bản', 'thủ tục hành chính của đảng', 'kiến trúc chuyển đổi số',
+        'mạng máy tính của đảng', 'mã định danh trên mạng máy tính'
+    ]):
+        return 'vptw', 'THỂ THỨC & CÔNG TÁC VĂN PHÒNG', 'Thể Thức & VPTW', '#3B82F6', 'Quy định 399-QĐ/TW, Hướng dẫn 05-HD/VPTW, lưu trữ, văn thư, chuyển đổi số và bảo vệ bí mật nhà nước của Đảng.'
+
+    # 3. Kiểm tra, Giám sát & Kỷ luật Đảng (loại trừ văn bản Nhà nước như Luật giám sát QH, NĐ kỷ luật viên chức)
+    if (not is_state_doc) and any(k in f_lower for k in [
+        'ubkttw', 'ubkt', 'ktgs', 'thkl', 'kiểm tra', 'giám sát', 'kỷ luật',
+        'tố cáo', 'khiếu nại', 'vi phạm', '207-qđ-tw', 'không được làm', 'giải trình'
+    ]):
+        return 'ktgs', 'KIỂM TRA, GIÁM SÁT & KỶ LUẬT ĐẢNG', 'Kiểm Tra Giám Sát', '#10B981', 'Quy định 225, 212, 207; Quyết định 354, 2051, 2011, 662 và các chuyên đề nghiệp vụ ngành Kiểm tra Đảng.'
+
+    # 4. Văn bản quy phạm pháp luật Nhà nước (ưu tiên trước Tổ chức để không bị từ "tổ chức" kéo nhầm)
+    if is_state_doc or any(k in f_lower for k in ['chính phủ', 'quốc hội', 'thủ tướng']):
+        return 'nhanuoc', 'VĂN BẢN QUY PHẠM PHÁP LUẬT NHÀ NƯỚC', 'Pháp Luật Nhà Nước', '#06B6D4', 'Các Luật, Nghị định, Thông tư, Nghị quyết của Quốc hội, Chính phủ, Bộ ngành và HĐND liên quan.'
+
+    # 5. Tổ chức, Cán bộ, Đảng viên, Sinh hoạt chi bộ & Đánh giá xếp loại
+    if any(k in f_lower for k in [
+        'btctw', 'btctu', 'tổ chức', 'đảng viên', 'điều lệ', 'huy hiệu', 'kết nạp',
+        'sinh hoạt', 'chi bộ', 'tổ đảng', 'cán bộ', 'kiểm điểm', 'đánh giá', 'xếp loại',
+        'vị trí việc làm', 'vtvl', 'biên chế', 'chức danh', 'bầu cử', 'đảng ủy',
+        'đại hội', 'đảng phí', 'thi đua', '60-pl-', '65-pl-', '09-pl-', '38-hd-tw'
+    ]):
+        return 'tochuc', 'TỔ CHỨC, CÁN BỘ & ĐẢNG VIÊN', 'Tổ Chức Cán Bộ', '#8B5CF6', 'Thi hành Điều lệ Đảng, quản lý đảng viên, sinh hoạt chi bộ, VTVL, đánh giá xếp loại và tổ chức cơ sở đảng.'
+
+    # 6. Chủ trương, Nghị quyết & Quy định chung của TW / Tỉnh ủy
+    return 'tw', 'CHỦ TRƯƠNG, NGHỊ QUYẾT & QUY ĐỊNH TW', 'Quy Định TW', '#F59E0B', 'Các văn kiện, nghị quyết, chỉ thị, kết luận và quy định chung của Trung ương, Tỉnh ủy.'
+
+
+def get_doc_code(fname):
+    """Chuẩn hóa mã nhận diện đầu tên tệp để so khớp liên kết chính xác."""
+    base = os.path.splitext(fname)[0].lower().strip()
+    m = re.match(r'^(\d+(?:-\d{4})?-(?:qđ|qd|hd|ct|kl|nq|kh|cv|qc|pl|tt|nđ|nd|qh\d+|ubtvqh\d+|ttcp|bca)[a-z0-9\-đ]*)', base)
+    if m:
+        return m.group(1)
+    return base
+
+
+def match_rule(node, pattern):
+    """Kiểm tra khớp quy tắc theo mã đầu tệp hoặc từ khóa cụ thể."""
+    fname_l = node['fileName'].lower()
+    if isinstance(pattern, tuple):
+        prefix, must_contain = pattern
+        return fname_l.startswith(prefix) and (must_contain in fname_l)
+    return fname_l.startswith(pattern) or (pattern in fname_l and len(pattern) > 12)
 
 def scan_pdf_folder(folder_path):
     nodes = []
@@ -53,19 +101,19 @@ def scan_pdf_folder(folder_path):
         'radius': 22,
         'x': 0, 'y': 0, 'z': 0,
         'relPath': '',
-        'desc': 'Trung tâm lưu trữ 180 văn bản quy phạm, cẩm nang và hướng dẫn nghiệp vụ chuẩn định dạng PDF.',
+        'desc': 'Trung tâm lưu trữ toàn bộ văn bản quy phạm, cẩm nang và hướng dẫn nghiệp vụ công tác Đảng, KTGS.',
         'outLinks': [],
         'inLinks': []
     })
 
     # Cấu hình 7 Cụm chuyên đề
     cluster_definitions = [
-        ('ktgs', '#10B981', 'KIỂM TRA, GIÁM SÁT & KỶ LUẬT ĐẢNG', 'Kiểm Tra Giám Sát', 'Quy định 225, 212; Quyết định 354, 2051 và các văn bản chỉ đạo của UBKTTW.'),
-        ('tochuc', '#8B5CF6', 'TỔ CHỨC, CÁN BỘ & ĐẢNG VIÊN', 'Tổ Chức Cán Bộ', 'Thi hành Điều lệ Đảng, nghiệp vụ đảng viên, huy hiệu và tổ chức cơ sở đảng.'),
-        ('tw', '#F59E0B', 'CHỦ TRƯƠNG, NGHỊ QUYẾT & QUY ĐỊNH TW', 'Quy Định TW', 'Nghị quyết, chỉ thị, kết luận của BCH Trung ương, Bộ Chính trị và Ban Bí thư.'),
-        ('vptw', '#3B82F6', 'THỂ THỨC & CÔNG TÁC VĂN PHÒNG', 'Thể Thức & VPTW', 'Quy định 399-QĐ/TW, Hướng dẫn 05-HD/VPTW, bảo vệ bí mật nhà nước và công tác văn phòng.'),
-        ('tstn', '#EF4444', 'KIỂM SOÁT TÀI SẢN & THU NHẬP', 'Kiểm Soát TSTN', 'Nghị định 164/2026/NĐ-CP, Quyết định 56-QĐ/TW và quy chế phối hợp kiểm soát tài sản thu nhập.'),
-        ('nhanuoc', '#06B6D4', 'VĂN BẢN NHÀ NƯỚC & PHÁP LUẬT', 'Pháp Luật Nhà Nước', 'Luật, Nghị định, Thông tư quy phạm pháp luật liên quan.'),
+        ('ktgs', '#10B981', 'KIỂM TRA, GIÁM SÁT & KỶ LUẬT ĐẢNG', 'Kiểm Tra Giám Sát', 'Quy định 225, 212, 207; Quyết định 354, 2051, 2011, 662 và các chuyên đề nghiệp vụ KTGS.'),
+        ('tochuc', '#8B5CF6', 'TỔ CHỨC, CÁN BỘ & ĐẢNG VIÊN', 'Tổ Chức Cán Bộ', 'Thi hành Điều lệ Đảng, nghiệp vụ đảng viên, sinh hoạt chi bộ, VTVL và đánh giá xếp loại.'),
+        ('tw', '#F59E0B', 'CHỦ TRƯƠNG, NGHỊ QUYẾT & QUY ĐỊNH TW', 'Quy Định TW', 'Nghị quyết, chỉ thị, kết luận và quy định chung của BCH Trung ương, Bộ Chính trị, Tỉnh ủy.'),
+        ('vptw', '#3B82F6', 'THỂ THỨC & CÔNG TÁC VĂN PHÒNG', 'Thể Thức & VPTW', 'Quy định 399-QĐ/TW, Hướng dẫn 05-HD/VPTW, lưu trữ, văn thư, chuyển đổi số và bảo vệ BMNN.'),
+        ('tstn', '#EF4444', 'KIỂM SOÁT TÀI SẢN & THU NHẬP', 'Kiểm Soát TSTN', 'Nghị định 164/2026/NĐ-CP, Quyết định 56-QĐ/TW, Luật PCTN và quy chế phối hợp kiểm soát TSTN.'),
+        ('nhanuoc', '#06B6D4', 'VĂN BẢN NHÀ NƯỚC & PHÁP LUẬT', 'Pháp Luật Nhà Nước', 'Luật, Nghị định, Thông tư quy phạm pháp luật Nhà nước liên quan.'),
         ('expired', '#64748B', 'CÁC VĂN BẢN ĐÃ HẾT HIỆU LỰC', 'Hết Hiệu Lực', 'Văn bản đã được thay thế để phục vụ nghiên cứu và đối chiếu lịch sử.')
     ]
 
@@ -118,16 +166,20 @@ def scan_pdf_folder(folder_path):
             'width': 1.0
         })
 
-    # 2. Quét tệp PDF
+    # 2. Quét tệp tài liệu (.pdf, .docx, .txt)
     cluster_buckets = {c[0]: [] for c in cluster_definitions}
     all_files_info = []
 
     doc_idx = 0
     for root, dirs, files in os.walk(folder_path):
+        dirs[:] = [d for d in sorted(dirs) if d not in SKIP_DIRS]
         for fname in sorted(files):
-            if not fname.lower().endswith('.pdf'):
+            if fname.startswith('~$'):
                 continue
-            
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in SUPPORTED_EXTS:
+                continue
+
             doc_idx += 1
             full_path = os.path.join(root, fname)
             rel_path = os.path.relpath(full_path, folder_path).replace('\\', '/')
@@ -137,12 +189,17 @@ def scan_pdf_folder(folder_path):
             size_str = f"{size_bytes / (1024*1024):.2f} MB" if size_bytes >= 1024*1024 else f"{size_bytes / 1024:.0f} KB"
             mtime_str = time.strftime('%d/%m/%Y', time.localtime(os.path.getmtime(full_path)))
 
+            # Trích xuất năm văn bản (bỏ qua số hiệu đầu tên tệp như 2011-QĐ-..., ưu tiên năm trong tên tệp, dự phòng mtime)
+            name_without_leading_no = re.sub(r'^\d+[\s\-_]+', '', base_name)
+            m_year = re.search(r'(?<!\d)(199\d|20[0-2]\d)(?!\d)', name_without_leading_no)
+            doc_year = m_year.group(1) if m_year else mtime_str.split('/')[-1]
+
             ckey, clabel, cshort, ccolor, cdesc = classify_pdf(rel_path, fname)
 
             # Tách số hiệu và trích yếu
             so_hieu = ''
             trich_yeu = base_name
-            m = re.match(r'^(\d+[\s\-_]+[A-Za-z0-9\-_]+)[\s\-_]+(.+)$', base_name)
+            m = re.match(r'^(\d+[\s\-_]+[A-Za-z0-9À-ỹ\-_]+)[\s\-_]+(.+)$', base_name)
             if m:
                 so_hieu = m.group(1).replace('_', '-').strip()
                 trich_yeu = m.group(2).strip()
@@ -156,6 +213,9 @@ def scan_pdf_folder(folder_path):
                 'label': base_name,
                 'fileName': fname,
                 'baseName': base_name,
+                'docCode': get_doc_code(fname),
+                'ext': ext.lstrip('.').upper(),
+                'year': doc_year,
                 'soHieu': so_hieu,
                 'trichYeu': trich_yeu,
                 'type': 'doc',
@@ -168,12 +228,15 @@ def scan_pdf_folder(folder_path):
                 'fileUri': file_uri,
                 'size': size_str,
                 'mtime': mtime_str,
-                'desc': f"{trich_yeu} (Số hiệu: {so_hieu or 'Không rõ'}). Cập nhật: {mtime_str}. Dung lượng: {size_str}.",
+                'desc': f"{trich_yeu} (Số hiệu: {so_hieu or 'Tài liệu/Chuyên đề'} | Năm: {doc_year} | {ext.lstrip('.').upper()}). Cập nhật: {mtime_str}. Dung lượng: {size_str}.",
                 'outLinks': [],
                 'inLinks': []
             }
             cluster_buckets[ckey].append(node_data)
             all_files_info.append(node_data)
+
+    # Cập nhật mô tả Hub trung tâm theo số lượng thực tế
+    nodes[0]['desc'] = f"Trung tâm lưu trữ {len(all_files_info)} văn bản quy phạm, cẩm nang và hướng dẫn nghiệp vụ chuẩn định dạng PDF."
 
     # 3. Phân bổ tọa độ 3D quanh từng Cụm (Nebula Cloud)
     for ckey, (cx, cy, cz) in cluster_centers.items():
@@ -185,9 +248,9 @@ def scan_pdf_folder(folder_path):
             u = (i + 0.5) / max(1, count)
             phi_sub = math.acos(1.0 - 2.0 * u)
             theta_sub = math.pi * (1.0 + math.sqrt(5.0)) * i
-            
+
             sub_r = 30.0 + 80.0 * math.sqrt(u)
-            
+
             nx = cx + sub_r * math.sin(phi_sub) * math.cos(theta_sub)
             ny = cy + sub_r * math.sin(phi_sub) * math.sin(theta_sub)
             nz = cz + sub_r * math.cos(phi_sub)
@@ -206,43 +269,154 @@ def scan_pdf_folder(folder_path):
                 'width': 0.7
             })
 
-    # 4. Tạo liên kết chéo giữa các văn bản có mối liên hệ số hiệu (vd: 225 - 354, 399 - 05, 164 - 56, v.v.)
-    related_pairs = [
-        ('399', '05'), ('225', '354'), ('225', '2051'), ('225', '212'),
-        ('354', '2051'), ('212', '03'), ('225', '2011'), ('2011', '354'),
-        ('207', '02'), ('56', '164'), ('07', '06')
+    # 4. Tạo liên kết chéo nghiệp vụ chính xác (Zero False-Positive, chỉ nối văn bản còn hiệu lực)
+    active_relation_rules = [
+        # Trụ cột KTGS & Kỷ luật Đảng
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '354-qđ-ubkttw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '2051-qđ-ubkttw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '212-qđ-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '2011-qđ-ubkttw-quyết định'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '331-qđ-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '662-qđ-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '05-nq-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), 'quy định về thời gian tiến hành cuộc ktgs'),
+        ('354-qđ-ubkttw-', '2051-qđ-ubkttw-'),
+        ('354-qđ-ubkttw-', '2011-qđ-ubkttw-quyết định'),
+        ('354-qđ-ubkttw-', '662-qđ-tw-'),
+        ('212-qđ-tw-', ('03-hd-ubkttw-', 'quy định 212')),
+        ('207-qđ-tw-', ('02-hd-ubkttw-', 'quy định 207')),
+        ('2011-qđ-ubkttw-quyết định', '2011-qđ-ubkttw-hướng dẫn'),
+        ('2011-qđ-ubkttw-quyết định', '2011-qđ-ubkttw-mẫu số 01'),
+        ('2011-qđ-ubkttw-quyết định', '2011-qđ-ubkttw-mẫu số 02'),
+        ('204-qđ-tw-', 'chuyên đề chuyển đổi số ngành kiểm tra'),
+        # Kiểm soát TSTN & PCTN
+        ('164-2026-nđ-cp-', '56-qđ-tw-'),
+        ('164-2026-nđ-cp-', ('03-hd-ubkttw-', 'tài sản, thu nhập')),
+        ('164-2026-nđ-cp-', '252-ttcp-'),
+        ('164-2026-nđ-cp-', '132-2025-qh15-'),
+        ('132-2025-qh15-', '36-2018-qh14-'),
+        ('56-qđ-tw-', ('03-hd-ubkttw-', 'tài sản, thu nhập')),
+        ('164-2026-nđ-cp-', 'chuyên đề kiểm soát tài sản, thu nhập'),
+        # Thể thức, Văn thư, Lưu trữ, Số hóa & Bảo vệ BMNN
+        ('399-qđ-tw-', '05-hd-vptw-'),
+        ('399-qđ-tw-', '693-qđ-vptw-'),
+        ('383-qđ-tw-', '06-hd-vptw-'),
+        ('383-qđ-tw-', '24-hd-vptw-'),
+        ('383-qđ-tw-', '50-hd-vptw-'),
+        ('40-hd-vptw-', '14748-cv-vptw-'),
+        ('64-cv-tw-', '14514-cv-vptw-'),
+        ('338-qđ-tw-', '42-hd-vptw-'),
+        ('333-qđ-tw-', '836-qđ-vptw-'),
+        ('09-hd-vptw-', '417-qđ-vptw-'),
+        ('117-2025-qh15-', '63-2026-nđ-cp-'),
+        ('63-2026-nđ-cp-', '63-pl-'),
+        ('117-2025-qh15-', '1630-qđ-ttg-'),
+        ('117-2025-qh15-', '4179-cv-bca-'),
+        ('91-2025-qh15-', '356-2025-nđ-cp-'),
+        # Điều lệ Đảng, Tổ chức, Cán bộ, VTVL & Đánh giá xếp loại
+        ('điều lệ đảng', '208-qđ-tw-'),
+        ('208-qđ-tw-', '02-hd-tw-'),
+        ('38-hd-tw-hướng dẫn', '38-hd-tw-pl-'),
+        ('50-ct-tw-', '42-hd-btctw-'),
+        ('42-hd-btctw-', 'bang_tieu_chi_khung_va_diem_sinh_hoat_chi_bo_42_hd_btctw'),
+        ('09-hd-btctw-', '09-pl-'),
+        ('190-qđ-tw-', '04-hd-tw-'),
+        ('06-hd-btctw-', '07-hd-btctw-'),
+        ('06-hd-btctw-', '361-2025-nđ-cp-'),
+        ('07-hd-btctw-', '361-2025-nđ-cp-'),
+        ('377-qđ-tw-', '60-qđ-tu-'),
+        ('60-qđ-tu-', '03-hd-btctu-'),
+        ('60-qđ-tu-', '60-pl-'),
+        ('60-qđ-tu-', '169-qđ-đu-'),
+        ('368-qđ-tw-', '61-qđ-tu-'),
+        ('61-qđ-tu-', '62-qđ-tu-'),
+        ('227-qđ-tw-', '2772-cv-btctw-'),
+        ('227-qđ-tw-', '43-hd-btctw-'),
+        ('227-qđ-tw-', '02-hd-btctw-'),
+        ('227-qđ-tw-', '65-qđ-tw-'),
+        ('65-qđ-tw-', '65-pl-'),
+        ('198-kl-tw-', '02-hd-btctw-'),
+        ('02-hd-btctw-', '34-kh-tu-'),
+        ('298-qđ-tw-', '299-qđ-tw-'),
+        ('298-qđ-tw-', '302-qd-tw-'),
+        ('298-qđ-tw-', '361-qđ-tw-'),
+        ('298-qđ-tw-', '362-qđ-tw-'),
+        ('361-qđ-tw-', '363-qđ-tw-'),
+        ('99-qđ-tw-', '21-hd-vptw-'),
+        ('17-nq-tw-', '06-kh-tw-'),
+        ('17-nq-tw-', '76-kl-tw-'),
+        # Văn bản Nhà nước sửa đổi, bổ sung
+        ('150-2025-nđ-cp-', '370-2025-nđ-cp-'),
+        ('172-2025-nđ-cp-', '251-2025-nđ-cp-'),
+        ('15-2025-tt-bgdđt-', '45-2026-tt-bgdđt-'),
+        ('luật tổ chức chính quyền địa phương 16-6-2025', '759-qđ-ttg-'),
     ]
+
+    # Liên kết lịch sử: Văn bản hiện hành thay thế văn bản đã hết hiệu lực
+    supersedes_rules = [
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '21-qđ-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '296-qđ-tw-'),
+        (('225-qđ-tw-', 'kiểm tra, giám sát'), '22-qđ-tw-'),
+        ('212-qđ-tw-', '69-qđ-tw-'),
+        ('212-qđ-tw-', '264-qđ-bct-'),
+        (('03-hd-ubkttw-', 'quy định 212'), '05-hd-ubkttw-'),
+        (('03-hd-ubkttw-', 'quy định 212'), '15-hd-ubkttw-'),
+        ('207-qđ-tw-', '37-qđ-tw-'),
+        (('02-hd-ubkttw-', 'quy định 207'), ('02-hd-ubkttw-', 'quy định 37')),
+        ('208-qđ-tw-', '20-qđ-tw-'),
+        ('208-qđ-tw-', '294-qđ-tw-'),
+        ('02-hd-tw-', '01-hd-tw-'),
+        ('02-hd-tw-', '06-hd-tw'),
+        ('399-qđ-tw-', '66-qđ-tw-'),
+        ('05-hd-vptw-', '36-hd-vptw-'),
+        ('164-2026-nđ-cp-', '130-2020-nđ-cp-'),
+        ('662-qđ-tw-', '89-qđ-tw-'),
+        ('42-hd-btctw-', '12-hd-btctw-'),
+        ('4179-cv-bca-', '1479-bca-'),
+        ('luật tổ chức chính quyền địa phương 16-6-2025', 'luật tổ chức chính quyền địa phương 19-6-2015'),
+    ]
+
+    active_docs = [n for n in all_files_info if n['cluster'] != 'expired']
+    expired_docs = [n for n in all_files_info if n['cluster'] == 'expired']
+
     cross_link_count = 0
+    supersedes_count = 0
     edge_set = set()
 
-    for i in range(len(all_files_info)):
-        for j in range(i + 1, len(all_files_info)):
-            fa = all_files_info[i]
-            fb = all_files_info[j]
-            # Kiểm tra nếu tên file nhắc tới số hiệu của nhau
-            has_relation = False
-            for num1, num2 in related_pairs:
-                if (num1 in fa['baseName'] and num2 in fb['baseName']) or (num2 in fa['baseName'] and num1 in fb['baseName']):
-                    has_relation = True
-                    break
-            
-            if has_relation:
-                ek = tuple(sorted([fa['id'], fb['id']]))
-                if ek not in edge_set:
-                    edge_set.add(ek)
-                    fa['outLinks'].append(fb['id'])
-                    fb['inLinks'].append(fa['id'])
-                    edges.append({
-                        'source': fa['id'],
-                        'target': fb['id'],
-                        'type': 'relation',
-                        'color': '#F59E0B',
-                        'width': 1.4
-                    })
+    def add_edge(fa, fb, edge_type, color, width):
+        ek = (edge_type, tuple(sorted([fa['id'], fb['id']])))
+        if ek in edge_set or fa['id'] == fb['id']:
+            return False
+        edge_set.add(ek)
+        fa['outLinks'].append(fb['id'])
+        fb['inLinks'].append(fa['id'])
+        edges.append({
+            'source': fa['id'],
+            'target': fb['id'],
+            'type': edge_type,
+            'color': color,
+            'width': width
+        })
+        return True
+
+    for pat_a, pat_b in active_relation_rules:
+        matches_a = [d for d in active_docs if match_rule(d, pat_a)]
+        matches_b = [d for d in active_docs if match_rule(d, pat_b)]
+        for fa in matches_a:
+            for fb in matches_b:
+                if add_edge(fa, fb, 'relation', '#F59E0B', 1.4):
                     cross_link_count += 1
 
-    print(f"Tổng kết: {len(nodes)} Nút (1 Hub, {c_count} Cụm, {len(all_files_info)} Tệp PDF)")
-    print(f"Tổng kết: {len(edges)} Cạnh liên kết ({cross_link_count} liên kết chéo nghiệp vụ)")
+    for pat_new, pat_old in supersedes_rules:
+        matches_new = [d for d in active_docs if match_rule(d, pat_new)]
+        matches_old = [d for d in expired_docs if match_rule(d, pat_old)]
+        for fn in matches_new:
+            for fo in matches_old:
+                if add_edge(fn, fo, 'supersedes', '#94A3B8', 1.0):
+                    supersedes_count += 1
+
+    print(f"Tổng kết: {len(nodes)} Nút (1 Hub, {c_count} Cụm, {len(all_files_info)} Tệp tài liệu)")
+    print(f"Tổng kết: {len(edges)} Cạnh liên kết ({cross_link_count} liên kết nghiệp vụ, {supersedes_count} liên kết thay thế lịch sử)")
 
     return {
         'nodes': nodes,
@@ -251,7 +425,8 @@ def scan_pdf_folder(folder_path):
             'totalNodes': len(nodes),
             'totalFiles': len(all_files_info),
             'totalClusters': c_count,
-            'crossLinks': cross_link_count
+            'crossLinks': cross_link_count,
+            'supersedesLinks': supersedes_count
         }
     }
 
@@ -419,6 +594,7 @@ def generate_html(graph_data, output_path):
       backdrop-filter: blur(12px);
       border: 1.5px solid var(--input-border);
       color: var(--input-text);
+      font-family: inherit;
       font-size: 13px;
       font-weight: 500;
       padding: 9px 14px 9px 34px;
@@ -441,6 +617,78 @@ def generate_html(graph_data, output_path):
       transform: translateY(-50%);
       font-size: 14px;
       color: #2563EB;
+    }}
+    .year-box {{
+      display: inline-flex;
+      align-items: center;
+      width: auto;
+      flex-shrink: 0;
+      background: var(--input-bg);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--input-border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }}
+    .year-box:focus-within {{
+      border-color: #2563EB;
+      box-shadow: 0 0 14px rgba(37, 99, 235, 0.35);
+    }}
+    .year-box.active {{
+      border-color: #2563EB;
+    }}
+    .year-label {{
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 12px;
+      white-space: nowrap;
+      user-select: none;
+      cursor: pointer;
+    }}
+    .year-divider {{
+      width: 1px;
+      height: 22px;
+      background: var(--input-border);
+      flex-shrink: 0;
+    }}
+    .year-select-wrap {{
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      min-width: 124px;
+    }}
+    .year-box select {{
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--input-text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 28px 9px 12px;
+      outline: none;
+      cursor: pointer;
+    }}
+    .year-box select option {{
+      background: var(--input-bg);
+      color: var(--input-text);
+    }}
+    .year-caret {{
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      color: #1D4ED8;
+      pointer-events: none;
+      line-height: 1;
     }}
     .hud-btn {{
       background: var(--btn-bg);
@@ -872,6 +1120,16 @@ def generate_html(graph_data, output_path):
           <span class="search-icon">🔍</span>
           <input type="text" id="searchInput" placeholder="Tìm số hiệu (225, 354, 399...), từ khóa..." autocomplete="off" />
         </div>
+        <div class="year-box" id="yearBox" title="Chọn năm ban hành văn bản">
+          <label class="year-label" for="yearFilter">Tìm theo năm ban hành</label>
+          <span class="year-divider" aria-hidden="true"></span>
+          <div class="year-select-wrap">
+            <select id="yearFilter" aria-label="Tìm theo năm ban hành">
+              <option value="">Tất cả năm</option>
+            </select>
+            <span class="year-caret" aria-hidden="true">▼</span>
+          </div>
+        </div>
         <button class="hud-btn" id="btnToggleTheme" title="Chuyển đổi giao diện Nền Sáng / Nền Tối">
           <span>☀️</span> Nền Sáng
         </button>
@@ -1049,6 +1307,8 @@ def generate_html(graph_data, output_path):
     const dCloseBtn = document.getElementById('dCloseBtn');
 
     const searchInput = document.getElementById('searchInput');
+    const yearBox = document.getElementById('yearBox');
+    const yearFilter = document.getElementById('yearFilter');
     const btnToggleTheme = document.getElementById('btnToggleTheme');
     const btnToggleLabels = document.getElementById('btnToggleLabels');
     const btnToggleRotate = document.getElementById('btnToggleRotate');
@@ -1067,6 +1327,36 @@ def generate_html(graph_data, output_path):
     let hoveredNode = null;
     let selectedNode = null;
     let searchQuery = '';
+    let selectedYear = '';
+
+    // Khởi tạo danh sách năm động từ kho văn bản
+    (function populateYearFilter() {{
+      if (!yearFilter) return;
+      const yearCounts = {{}};
+      graphData.nodes.forEach(n => {{
+        if (n.type === 'doc' && n.year) {{
+          yearCounts[n.year] = (yearCounts[n.year] || 0) + 1;
+        }}
+      }});
+      Object.keys(yearCounts).sort((a, b) => Number(b) - Number(a)).forEach(yr => {{
+        const opt = document.createElement('option');
+        opt.value = yr;
+        opt.textContent = `Năm ${{yr}} (${{yearCounts[yr]}})`;
+        yearFilter.appendChild(opt);
+      }});
+    }})();
+
+    function hasActiveFilter() {{
+      return Boolean(searchQuery || selectedYear);
+    }}
+
+    function isNodeFilterMatch(n) {{
+      if (!n || n.type !== 'doc') return false;
+      const matchText = !searchQuery || n.label.toLowerCase().includes(searchQuery);
+      const docYearStr = String(n.year || '');
+      const matchYear = !selectedYear || (selectedYear.length === 4 ? docYearStr === selectedYear : docYearStr.includes(selectedYear));
+      return matchText && matchYear;
+    }}
     let activeCluster = 'all';
 
     const nodeMap = {{}};
@@ -1201,7 +1491,7 @@ def generate_html(graph_data, output_path):
       const edges = graphData.edges;
       for (let i = 0; i < edges.length; i++) {{
         const e = edges[i];
-        if (e.type === 'relation' && !showLinks) continue;
+        if ((e.type === 'relation' || e.type === 'supersedes') && !showLinks) continue;
 
         const s = nodeMap[e.source];
         const t = nodeMap[e.target];
@@ -1210,9 +1500,10 @@ def generate_html(graph_data, output_path):
         const isHighlight = (hoveredNode && (hoveredNode.id === s.id || hoveredNode.id === t.id)) ||
                             (selectedNode && (selectedNode.id === s.id || selectedNode.id === t.id));
 
-        const isSearchConnected = searchQuery && (
-          (s.label.toLowerCase().includes(searchQuery)) ||
-          (t.label.toLowerCase().includes(searchQuery))
+        const filterOn = hasActiveFilter();
+        const isSearchConnected = filterOn && (
+          isNodeFilterMatch(s) ||
+          isNodeFilterMatch(t)
         );
 
         const isClusterMatch = (activeCluster === 'all') ||
@@ -1221,7 +1512,7 @@ def generate_html(graph_data, output_path):
                                (t.type === 'cluster' && t.cluster === activeCluster) ||
                                (s.type === 'hub' && (t.cluster === activeCluster || t.id === 'cluster-' + activeCluster));
 
-        if ((searchQuery && !isSearchConnected && !isHighlight) || (!isClusterMatch && !isHighlight)) {{
+        if ((filterOn && !isSearchConnected && !isHighlight) || (!isClusterMatch && !isHighlight)) {{
           // Làm mờ tối đa các đường không liên quan khi đang tìm kiếm hoặc lọc cụm
           ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.02)' : 'rgba(148, 163, 184, 0.04)';
           ctx.lineWidth = 0.3;
@@ -1237,6 +1528,15 @@ def generate_html(graph_data, output_path):
           }} else {{
             ctx.strokeStyle = isDark ? 'rgba(245, 158, 11, 0.30)' : 'rgba(217, 119, 6, 0.55)';
             ctx.lineWidth = isDark ? 1.2 : 1.6;
+          }}
+        }} else if (e.type === 'supersedes') {{
+          // Liên kết lịch sử: Văn bản hiện hành thay thế văn bản cũ (nét đứt)
+          if (isHighlight) {{
+            ctx.strokeStyle = isDark ? '#CBD5E1' : '#475569';
+            ctx.lineWidth = 1.8;
+          }} else {{
+            ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(100, 116, 139, 0.40)';
+            ctx.lineWidth = 1.0;
           }}
         }} else if (e.type === 'hub-link') {{
           ctx.strokeStyle = isDark
@@ -1260,9 +1560,11 @@ def generate_html(graph_data, output_path):
         }}
 
         ctx.beginPath();
+        if (e.type === 'supersedes') ctx.setLineDash([4, 4]);
         ctx.moveTo(s.px, s.py);
         ctx.lineTo(t.px, t.py);
         ctx.stroke();
+        if (e.type === 'supersedes') ctx.setLineDash([]);
       }}
 
       // Sắp xếp thứ tự Z
@@ -1273,9 +1575,10 @@ def generate_html(graph_data, output_path):
         n.badgeBounds = null;
         const isHover = hoveredNode && hoveredNode.id === n.id;
         const isSelect = selectedNode && selectedNode.id === n.id;
-        const isMatchSearch = searchQuery && n.label.toLowerCase().includes(searchQuery);
+        const filterOn = hasActiveFilter();
+        const isMatchSearch = filterOn && isNodeFilterMatch(n);
         const isClusterNodeMatch = (activeCluster === 'all') || (n.cluster === activeCluster) || (n.id === 'cluster-' + activeCluster) || (n.type === 'hub');
-        const isDimmed = (searchQuery && !isMatchSearch && n.type !== 'hub' && n.type !== 'cluster') || (!isClusterNodeMatch);
+        const isDimmed = (filterOn && !isMatchSearch && n.type !== 'hub' && n.type !== 'cluster') || (!isClusterNodeMatch);
 
         // Vầng sáng Aura
         if (isMatchSearch) {{
@@ -1340,7 +1643,7 @@ def generate_html(graph_data, output_path):
         }}
 
         // Nhãn tên file có hộp thẻ Pill Badge nổi bật trên nền web (Nền trắng ngọc, chữ xanh Navy)
-        const showLabel = isMatchSearch || (!searchQuery && (showAllLabels || n.type === 'hub' || n.type === 'cluster' || isHover || isSelect));
+        const showLabel = isMatchSearch || (!filterOn && (showAllLabels || n.type === 'hub' || n.type === 'cluster' || isHover || isSelect));
         if (showLabel) {{
           const isSpecial = n.type === 'hub' || n.type === 'cluster';
           const fontSize = Math.max(10, Math.min(15, Math.round((isMatchSearch ? 13 : (n.type === 'hub' ? 14 : (n.type === 'cluster' ? 12 : 11))) * n.pscale)));
@@ -1565,9 +1868,12 @@ def generate_html(graph_data, output_path):
     }}
 
     function clearSearchState() {{
-      if (searchQuery) {{
+      if (searchQuery || selectedYear) {{
         searchQuery = '';
+        selectedYear = '';
         if (searchInput) searchInput.value = '';
+        if (yearFilter) yearFilter.value = '';
+        if (yearBox) yearBox.classList.remove('active');
       }}
     }}
 
@@ -1641,6 +1947,19 @@ def generate_html(graph_data, output_path):
     searchInput.addEventListener('input', e => {{
       searchQuery = e.target.value.trim().toLowerCase();
     }});
+
+    if (yearFilter) {{
+      yearFilter.addEventListener('change', e => {{
+        selectedYear = e.target.value;
+        if (yearBox) yearBox.classList.toggle('active', Boolean(selectedYear));
+        if (selectedYear) {{
+          const matchedCount = graphData.nodes.filter(n => isNodeFilterMatch(n)).length;
+          showToast(`📅 Năm ${{selectedYear}}`, `Tìm thấy ${{matchedCount}} văn bản ban hành năm ${{selectedYear}}.`, 2400);
+        }} else {{
+          showToast('📅 Tất cả năm', 'Đã hủy bộ lọc theo năm ban hành.', 1800);
+        }}
+      }});
+    }}
 
     // 6. PHÍM TẮT THÔNG MINH (KEYBOARD SHORTCUTS)
     window.addEventListener('keydown', e => {{

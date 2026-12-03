@@ -1,9 +1,23 @@
 *.tmp
 *.temp
+~$*.docx
 __pycache__/
 *.pyc
 .idea/
 .vscode/
 test_*.js
 *.log
+
+# Thư mục tạm chứa bản sao lưu/tệp trùng lặp chờ xác nhận xóa
+_DA_XOA_TAM/
+
+# Bản HTML cục bộ (đã có index.html dùng cho GitHub Pages)
+Ban_Do_Tri_Thuc_Van_Ban_PDF.html
+
+# Loại trừ văn bản nội bộ / liên quan bảo vệ bí mật nhà nước khỏi GitHub công khai
+164-QĐ-TU-*.pdf
+4179-CV-BCA-*.pdf
+1630-QĐ-TTg-*.pdf
+707-CV-TU-*.pdf
+
 

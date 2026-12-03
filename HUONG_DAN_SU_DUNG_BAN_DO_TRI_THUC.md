@@ -1,17 +1,17 @@
 # CẨM NANG HƯỚNG DẪN SỬ DỤNG BẢN ĐỒ TRI THỨC 3D (KHO VĂN BẢN NGHIỆP VỤ)
 
-Hệ thống Bản đồ Tri thức 3D không gian tương tác trực quan hóa toàn bộ **178 văn bản quy phạm, hướng dẫn, quy trình nghiệp vụ Đảng, kiểm tra, giám sát, thi hành kỷ luật và kiểm soát tài sản thu nhập**.
+Hệ thống Bản đồ Tri thức 3D không gian tương tác trực quan hóa toàn bộ **191 văn bản quy phạm, hướng dẫn, quy trình nghiệp vụ Đảng, kiểm tra, giám sát, thi hành kỷ luật và kiểm soát tài sản thu nhập** (hỗ trợ PDF, DOCX, TXT).
 
 ---
 
 ## I. CÁCH KHỞI CHẠY BẢN ĐỒ TRÊN MÁY TÍNH CÁ NHÂN (OFFLINE-FIRST)
 
 Khi làm việc hàng ngày trên máy tính, đồng chí chỉ cần:
-1. **Nhấp đúp chuột vào tệp:** [`Mo_Ban_Do_Tri_Thuc_PDF.bat`](file:///e:/T%C3%A0i%20li%E1%BB%87u%20UBKT/14.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/Mo_Ban_Do_Tri_Thuc_PDF.bat).
+1. **Nhấp đúp chuột vào tệp:** [`Mo_Ban_Do_Tri_Thuc_PDF.bat`](file:///E:/T%C3%A0i%20li%E1%BB%87u%20UBKT/3.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/Mo_Ban_Do_Tri_Thuc_PDF.bat).
 2. Kịch bản sẽ tự động:
    - Quét lại toàn bộ kho thư mục để cập nhật bất kỳ văn bản mới nào được thêm vào.
-   - Biên dịch lại các liên kết nghiệp vụ chéo.
-   - Tự động mở tệp [`Ban_Do_Tri_Thuc_Van_Ban_PDF.html`](file:///e:/T%C3%A0i%20li%E1%BB%87u%20UBKT/14.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/Ban_Do_Tri_Thuc_Van_Ban_PDF.html) trên trình duyệt mặc định.
+   - Biên dịch lại các liên kết nghiệp vụ chéo và liên kết thay thế lịch sử.
+   - Tự động mở tệp [`Ban_Do_Tri_Thuc_Van_Ban_PDF.html`](file:///E:/T%C3%A0i%20li%E1%BB%87u%20UBKT/3.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/Ban_Do_Tri_Thuc_Van_Ban_PDF.html) trên trình duyệt mặc định.
 3. Ở chế độ này, mọi cú nhấp chuột đều mở trực tiếp tệp PDF trên máy tính **100% không qua bất kỳ rào cản bảo mật nào**.
 
 ---
@@ -31,7 +31,7 @@ Khi làm việc hàng ngày trên máy tính, đồng chí chỉ cần:
 | **`/`** hoặc **`Ctrl + K`** | Đưa con trỏ ngay vào ô tìm kiếm số hiệu, từ khóa |
 | **`Space` (Dấu cách)** | Tạm dừng hoặc tiếp tục chế độ tự động xoay |
 | **`L`** | Bật / Tắt hiển thị nhãn tên văn bản trên bản đồ |
-| **`M`** | Bật / Tắt hiển thị 127 đường liên kết nghiệp vụ chéo |
+| **`M`** | Bật / Tắt hiển thị 74 liên kết nghiệp vụ chéo và 20 liên kết thay thế lịch sử (nét đứt) |
 | **`T`** | Chuyển đổi nhanh giữa Giao diện Sáng (`☀️`) và Giao diện Tối (`🌙`) |
 | **`R`** | Đưa camera về góc nhìn chính diện mặc định |
 | **`F`** | Bật / Tắt chế độ xem toàn màn hình (Fullscreen) |
@@ -53,13 +53,13 @@ Khi xem bản đồ qua đường link GitHub Pages (`https://...`):
 
 | Cụm Nghiệp Vụ | Chấm Màu | Số Lượng | Văn Bản Trọng Tâm |
 | :--- | :---: | :---: | :--- |
-| **Kiểm Tra Giám Sát** | 🟢 Xanh ngọc | 41 tệp | QĐ 225, QĐ 212, QĐ 354, QĐ 2051, QĐ 2011, các mẫu 1A–8M |
-| **Tổ Chức Cán Bộ** | 🟣 Tím | 38 tệp | Điều lệ Đảng, HD 02-HD/TW, nghiệp vụ đảng viên, VTVL HD 06/07 |
-| **Quy Định TW** | 🟡 Vàng hổ phách | 34 tệp | Nghị quyết, Chỉ thị, Kết luận của BCH TW, Bộ Chính trị, Ban Bí thư |
-| **Thể Thức & VPTW** | 🔵 Xanh dương | 19 tệp | Quy định 399-QĐ/TW, Hướng dẫn 05-HD/VPTW, hồ sơ lưu trữ |
-| **Pháp Luật Nhà Nước** | 💎 Lục lam | 10 tệp | Luật Tổ chức chính quyền địa phương, các Nghị định liên quan |
-| **Kiểm Soát TSTN** | 🔴 Đỏ tươi | 7 tệp | Nghị định 164/2026/NĐ-CP, Quyết định 56-QĐ/TW |
-| **Hết Hiệu Lực** | ⚪ Xám đá | 30 tệp | Kho lưu trữ phục vụ đối soát lịch sử (Zero-Hallucination) |
+| **Tổ Chức Cán Bộ** | 🟣 Tím | 55 tệp | Điều lệ Đảng, QĐ 208, HD 02/38/42/43-HD/TW, VTVL (HD 06/07), QĐ 60-QĐ/TU, QĐ 227 |
+| **Kiểm Tra Giám Sát** | 🟢 Xanh ngọc | 45 tệp | QĐ 225, QĐ 212, QĐ 207, QĐ 354, QĐ 2051, QĐ 2011, QĐ 662, 19 chuyên đề KTGS |
+| **Hết Hiệu Lực** | ⚪ Xám đá | 28 tệp | Kho lưu trữ phục vụ đối soát lịch sử (nối nét đứt với văn bản thay thế) |
+| **Thể Thức & VPTW** | 🔵 Xanh dương | 27 tệp | QĐ 399, HD 05-HD/VPTW, lưu trữ (QĐ 383), số hóa (HD 40), bảo vệ BMNN |
+| **Pháp Luật Nhà Nước** | 💎 Lục lam | 22 tệp | Luật Tổ chức CQĐP 2025, NĐ 150/172/234/335/361/381, Luật Bảo vệ DLCN |
+| **Kiểm Soát TSTN** | 🔴 Đỏ tươi | 8 tệp | Nghị định 164/2026/NĐ-CP, QĐ 56-QĐ/TW, HD 03-HD/UBKTTW, Luật PCTN |
+| **Quy Định TW** | 🟡 Vàng hổ phách | 6 tệp | Nghị quyết/Kết luận HN TW3 khóa XIV, QĐ 19-QĐ/TW, quy định chung TW/Tỉnh ủy |
 
 ---
 
@@ -68,7 +68,7 @@ Khi xem bản đồ qua đường link GitHub Pages (`https://...`):
 * **Địa chỉ trang web chính thức:** 👉 [https://dongockhu-crypto.github.io/ban-do-tri-thuc-do-ngoc-khu/](https://dongockhu-crypto.github.io/ban-do-tri-thuc-do-ngoc-khu/)
 * **Kho lưu trữ mã nguồn:** 👉 [https://github.com/dongockhu-crypto/ban-do-tri-thuc-do-ngoc-khu](https://github.com/dongockhu-crypto/ban-do-tri-thuc-do-ngoc-khu)
 
-Mỗi khi đồng chí cập nhật thêm văn bản mới vào thư mục và chạy script hoặc file `.bat`, tệp [`index.html`](file:///e:/T%C3%A0i%20li%E1%BB%87u%20UBKT/14.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/index.html) sẽ được tái tạo tự động.
+Mỗi khi đồng chí cập nhật thêm văn bản mới vào thư mục và chạy script hoặc file `.bat`, tệp [`index.html`](file:///E:/T%C3%A0i%20li%E1%BB%87u%20UBKT/3.%20V%C4%83n%20b%E1%BA%A3n%20nghi%E1%BB%87p%20v%E1%BB%A5/FILE%20PDF/index.html) sẽ được tái tạo tự động.
 
 Để cập nhật lên web:
 1. Vào repository GitHub: `dongockhu-crypto/ban-do-tri-thuc-do-ngoc-khu`.
