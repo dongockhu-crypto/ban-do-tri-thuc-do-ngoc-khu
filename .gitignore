@@ -1,0 +1,27 @@
+*.tmp
+*.temp
+~$*.docx
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+test_*.js
+*.log
+
+# Thư mục tạm chứa bản sao lưu/tệp trùng lặp chờ xác nhận xóa
+_DA_XOA_TAM/
+
+# Bản HTML cục bộ (đã có index.html dùng cho GitHub Pages)
+Ban_Do_Tri_Thuc_Van_Ban_PDF.html
+
+# Toàn bộ tệp tài liệu PDF/DOCX/TXT được lưu trữ & đồng bộ qua Google Drive (không đẩy lên GitHub Pages)
+*.pdf
+*.PDF
+*.docx
+*.doc
+*.xlsx
+*.txt
+Các văn bản đã hết hiệu lực/
+
+
+
