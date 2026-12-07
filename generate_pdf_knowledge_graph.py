@@ -599,18 +599,26 @@ def generate_html(graph_data, output_path):
     }}
     .hud-header * {{ pointer-events: auto; }}
 
-    /* Bộ công cụ & Thanh tìm kiếm */
+    /* Bộ công cụ & Thanh tìm kiếm — Đồng nhất chiều cao trên mọi cỡ màn hình */
     .hud-actions {{
+      --hud-h: 38px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      flex-wrap: nowrap;
+      gap: 8px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }}
+    .hud-actions::-webkit-scrollbar {{ display: none; }}
     .search-box {{
       position: relative;
-      width: 290px;
+      width: clamp(190px, 19vw, 270px);
+      flex-shrink: 0;
     }}
     .search-box input {{
       width: 100%;
+      height: var(--hud-h);
       background: var(--input-bg);
       backdrop-filter: blur(12px);
       border: 1.5px solid var(--input-border);
@@ -618,7 +626,8 @@ def generate_html(graph_data, output_path):
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      padding: 9px 14px 9px 34px;
+      padding: 0 12px 0 32px;
+      line-height: 1;
       border-radius: 10px;
       outline: none;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -642,6 +651,7 @@ def generate_html(graph_data, output_path):
     .year-box {{
       display: inline-flex;
       align-items: center;
+      height: var(--hud-h);
       width: auto;
       flex-shrink: 0;
       background: var(--input-bg);
@@ -664,14 +674,15 @@ def generate_html(graph_data, output_path):
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      padding: 9px 12px;
+      padding: 0 11px;
+      line-height: 1;
       white-space: nowrap;
       user-select: none;
       cursor: pointer;
     }}
     .year-divider {{
       width: 1px;
-      height: 22px;
+      height: 20px;
       background: var(--input-border);
       flex-shrink: 0;
     }}
@@ -679,11 +690,13 @@ def generate_html(graph_data, output_path):
       position: relative;
       display: flex;
       align-items: center;
+      height: 100%;
       flex-shrink: 0;
-      min-width: 124px;
+      min-width: 112px;
     }}
     .year-box select {{
       width: 100%;
+      height: 100%;
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
@@ -693,7 +706,7 @@ def generate_html(graph_data, output_path):
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      padding: 9px 28px 9px 12px;
+      padding: 0 26px 0 10px;
       outline: none;
       cursor: pointer;
     }}
@@ -718,12 +731,17 @@ def generate_html(graph_data, output_path):
       color: var(--btn-text);
       font-size: 13px;
       font-weight: 600;
-      padding: 9px 14px;
+      height: var(--hud-h);
+      padding: 0 12px;
+      line-height: 1;
       border-radius: 10px;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: all 0.2s ease;
     }}
@@ -757,20 +775,26 @@ def generate_html(graph_data, output_path):
     .bottom-left-group {{
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      flex-wrap: nowrap;
+      min-width: 0;
+      flex: 1;
     }}
 
     .hud-stats-pill {{
       background: var(--stat-bg);
       backdrop-filter: blur(12px);
       border: 1px solid var(--stat-border);
-      padding: 6px 14px;
+      height: 36px;
+      padding: 0 14px;
       border-radius: 9999px;
-      display: flex;
+      display: inline-flex;
+      align-items: center;
       gap: 10px;
       font-size: 12px;
       color: var(--stat-text);
+      white-space: nowrap;
+      flex-shrink: 0;
       box-shadow: var(--card-shadow);
     }}
     .stat-badge b {{
@@ -779,20 +803,24 @@ def generate_html(graph_data, output_path):
       margin-right: 3px;
     }}
 
-    /* Viên thuốc Chú thích Phân loại Cụm (Legend Capsule) giống hình người dùng gửi */
+    /* Viên thuốc Chú thích Phân loại Cụm (Legend Capsule) đồng bộ chiều cao 36px */
     .legend-capsule {{
       background: var(--card-bg);
       backdrop-filter: blur(14px);
       border: 1px solid var(--card-border);
       border-radius: 9999px;
-      padding: 5px 12px;
+      height: 36px;
+      padding: 0 10px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       box-shadow: var(--card-shadow);
       overflow-x: auto;
-      max-width: calc(100vw - 480px);
+      scrollbar-width: none;
+      min-width: 0;
+      max-width: 100%;
     }}
+    .legend-capsule::-webkit-scrollbar {{ display: none; }}
     .legend-item {{
       display: inline-flex;
       align-items: center;
@@ -826,18 +854,22 @@ def generate_html(graph_data, output_path):
       box-shadow: 0 1px 6px rgba(37, 99, 235, 0.18);
     }}
 
-    /* Hướng dẫn thao tác góc phải giống hệt hình người dùng gửi */
+    /* Hướng dẫn thao tác góc phải đồng bộ chiều cao 36px */
     .hud-instructions {{
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
       font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
       letter-spacing: 0.2px;
       white-space: nowrap;
+      flex-shrink: 0;
       background: var(--card-bg);
       backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
       border-radius: 9999px;
-      padding: 7px 16px;
+      padding: 0 14px;
       box-shadow: var(--card-shadow);
     }}
 
@@ -1014,11 +1046,28 @@ def generate_html(graph_data, output_path):
 
     .instr-mobile {{ display: none; }}
 
+    /* Responsive cho màn hình laptop nhỏ (1024px - 1440px) — giữ 1 hàng thẳng tắp */
+    @media (max-width: 1440px) {{
+      .hud-header {{ top: 14px; left: 14px; right: 14px; }}
+      .hud-actions {{ --hud-h: 35px; gap: 6px; }}
+      .search-box {{ width: clamp(165px, 15vw, 225px); }}
+      .search-box input {{ font-size: 12px; padding: 0 10px 0 28px; }}
+      .search-icon {{ left: 9px; font-size: 12px; }}
+      .year-label {{ font-size: 12px; padding: 0 9px; }}
+      .year-select-wrap {{ min-width: 98px; }}
+      .year-box select {{ font-size: 12px; padding: 0 22px 0 8px; }}
+      .hud-btn {{ font-size: 12px; padding: 0 10px; gap: 5px; }}
+      .hud-bottom-bar {{ bottom: 14px; left: 14px; right: 14px; gap: 10px; }}
+      .hud-stats-pill, .legend-capsule, .hud-instructions {{ height: 34px; font-size: 11.5px; }}
+      .legend-item {{ font-size: 11.5px; padding: 3px 8px; gap: 5px; }}
+    }}
+
     /* Responsive cho màn hình vừa (Máy tính bảng) */
     @media (max-width: 960px) {{
-      .hud-header {{ top: 12px; left: 12px; right: 12px; }}
-      .search-box {{ width: 200px; }}
-      .hud-btn {{ padding: 7px 11px; font-size: 12px; }}
+      .hud-header {{ top: 12px; left: 12px; right: 12px; justify-content: flex-start; }}
+      .hud-actions {{ --hud-h: 34px; width: 100%; }}
+      .search-box {{ width: 190px; }}
+      .hud-btn {{ padding: 0 10px; font-size: 12px; }}
       .hud-bottom-bar {{ bottom: 12px; left: 12px; right: 12px; flex-direction: column; align-items: stretch; gap: 8px; }}
       .bottom-left-group {{ justify-content: space-between; }}
       .legend-capsule {{ max-width: 100%; }}
