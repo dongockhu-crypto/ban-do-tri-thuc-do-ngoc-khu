@@ -1283,7 +1283,9 @@ def generate_html(graph_data, output_path):
 
       <div class="hud-instructions">
         <span class="instr-desktop">Kéo để xoay · Lăn để phóng · Bấm đúp để về góc nhìn đầu</span>
-        <span class="instr-mobile">Vuốt 1 ngón để xoay · Chụm 2 ngón để phóng · Chạm để xem tệp</span>
+        <span class="instr-mobile">Vuốt để xoay · Chụm để phóng · Chạm xem tệp</span>
+        <span style="margin: 0 8px; opacity: 0.45;" aria-hidden="true">|</span>
+        <span style="font-weight: 700; color: var(--text-blue);">Copyright &copy; dongockhu</span>
       </div>
     </footer>
 
